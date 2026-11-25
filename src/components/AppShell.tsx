@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useEffect, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { Bell, Brain, History, Home, Settings, Users } from "lucide-react";
@@ -21,22 +22,32 @@ function ReminderNotifier() {
     queryFn: async () => (await supabase.from("reminders").select("*").order("due_at", { ascending: true, nullsFirst: false })).data ?? [],
   });
   useEffect(() => {
-    if (!("Notification" in window)) return;
     const check = () => {
-      if (Notification.permission !== "granted") return;
       const now = Date.now();
       for (const r of data ?? []) {
         if (r.done || r.kind !== "reminder" || !r.due_at) continue;
         const due = new Date(r.due_at).getTime();
         const key = `notified-${r.id}`;
         if (due <= now && due > now - 60 * 60 * 1000 && !localStorage.getItem(key)) {
-          new Notification("LifeRelay reminder", { body: r.title });
           localStorage.setItem(key, "1");
+          // Always alert inside the app, so it works even where system notifications are blocked.
+          toast(`Reminder: ${r.title}`, { duration: 60000 });
+          try {
+            if ("speechSynthesis" in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(`Reminder: ${r.title}`));
+          } catch { /* ignore */ }
+          if ("Notification" in window && Notification.permission === "granted") {
+            try {
+              new Notification("LifeRelay reminder", { body: r.title });
+            } catch {
+              // Mobile browsers require a service worker for notifications.
+              navigator.serviceWorker?.getRegistration().then((reg) => reg?.showNotification("LifeRelay reminder", { body: r.title })).catch(() => {});
+            }
+          }
         }
       }
     };
     check();
-    const t = setInterval(check, 30000);
+    const t = setInterval(check, 10000);
     return () => clearInterval(t);
   }, [data]);
   return null;
