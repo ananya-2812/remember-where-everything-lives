@@ -136,7 +136,7 @@ function Home() {
           {speech.error && <p className="text-destructive text-sm mt-1">{speech.error}</p>}
         </div>
 
-        <div className="space-y-3 flex-1">
+        <div className="space-y-3 flex-1 pb-28">
           {turns.length === 0 && (
             <div className="grid grid-cols-2 gap-3">
               {QUICK.map((q) => (
