@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TASK_STATUS } from "@/lib/tasks";
 
 export const Route = createFileRoute("/tasks")({
   head: () => ({
@@ -24,11 +25,6 @@ export const Route = createFileRoute("/tasks")({
   component: TasksPage,
 });
 
-const STATUS: Record<string, { label: string; cls: string }> = {
-  pending: { label: "Pending", cls: "bg-warning/25 text-foreground" },
-  in_progress: { label: "In progress", cls: "bg-secondary text-secondary-foreground" },
-  completed: { label: "Completed", cls: "bg-success/20 text-foreground" },
-};
 
 function TasksPage() {
   const qc = useQueryClient();
@@ -89,7 +85,7 @@ function TasksPage() {
                   {t.due_date && <span>· due {format(new Date(t.due_date + "T00:00:00"), "d MMM")}</span>}
                 </div>
               </div>
-              <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS[t.status]?.cls ?? ""}`}>{STATUS[t.status]?.label ?? t.status}</span>
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${TASK_STATUS[t.status]?.cls ?? ""}`}>{TASK_STATUS[t.status]?.label ?? t.status}</span>
             </div>
             {handover?.id === t.id ? (
               <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); update.mutate({ id: t.id, patch: { assignee: handover.to, previous_assignee: t.assignee, assignee_email: handover.email.trim() || null, status: "pending" } }); setHandover(null); toast.success(`Handed over to ${handover.to}`); }}>
@@ -102,7 +98,7 @@ function TasksPage() {
               <div className="flex gap-2 items-center flex-wrap">
                 <Select value={t.status} onValueChange={(v) => update.mutate({ id: t.id, patch: { status: v } })}>
                   <SelectTrigger className="w-40 rounded-full" aria-label="Status"><SelectValue /></SelectTrigger>
-                  <SelectContent>{Object.entries(STATUS).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}</SelectContent>
+                  <SelectContent>{Object.entries(TASK_STATUS).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}</SelectContent>
                 </Select>
                 <Button variant="outline" className="rounded-full" onClick={() => setHandover({ id: t.id, to: "", email: "" })}><ArrowRightLeft className="size-4" /> Hand over</Button>
                 <Button size="icon" variant="ghost" aria-label="Delete task" onClick={() => del.mutate(t.id)}><Trash2 className="size-4" /></Button>

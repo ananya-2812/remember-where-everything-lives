@@ -2,8 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Brain, Check, Loader2, Mic, MicOff, Send, Square, Users, X } from "lucide-react";
+import { Bell, Brain, Check, Loader2, Mic, MicOff, Send, Square, User, Users, X } from "lucide-react";
+import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
+import { TASK_STATUS, isOverdue, useOpenTasks } from "@/lib/tasks";
 import { interpret } from "@/lib/assistant.functions";
 import { parseConfirmation, type AssistantResult } from "@/lib/assistant-types";
 import { describeAction, findKnownEmail, logInteraction, runAction } from "@/lib/actions";
@@ -44,6 +46,7 @@ function Home() {
   const lang = profile?.language ?? "en-US";
   const voiceOn = profile?.voice_replies ?? true;
   const speech = useSpeech(lang);
+  const { data: openTasks = [] } = useOpenTasks();
   const ask = useServerFn(interpret);
   const qc = useQueryClient();
   const [text, setText] = useState("");
@@ -169,6 +172,43 @@ function Home() {
               </div>
               <p className="text-xs text-muted-foreground mt-2">You can also just say "yes" or "cancel".</p>
             </div>
+          )}
+          {openTasks.length > 0 && (
+            <section className="rounded-3xl bg-card p-4 shadow-sm" aria-labelledby="open-resp-title">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="open-resp-title" className="font-bold">Open responsibilities</h2>
+                <Link to="/tasks" className="shrink-0 text-sm font-bold text-primary underline-offset-4 hover:underline">See all</Link>
+              </div>
+              <ul className="mt-1 divide-y divide-border">
+                {openTasks.slice(0, 4).map((t) => {
+                  const st = TASK_STATUS[t.status];
+                  const late = isOverdue(t.due_date);
+                  return (
+                    <li key={t.id} className="flex items-center gap-3 py-2.5">
+                      <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${st?.dot ?? "bg-muted-foreground/40"}`} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-semibold leading-tight">{t.title}</div>
+                        <div className="mt-0.5 truncate text-sm text-muted-foreground">
+                          <User className="mr-1 inline size-3.5 shrink-0" />
+                          <span className="font-semibold text-foreground">{t.assignee}</span>
+                          {t.due_date && (
+                            <span className={late ? "font-bold text-warning" : ""}>
+                              {" "}· {late ? "overdue" : "due"} {format(new Date(`${t.due_date}T00:00:00`), "d MMM")}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${st?.cls ?? ""}`}>{st?.label ?? t.status}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {openTasks.length > 4 && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  +{openTasks.length - 4} more — <Link to="/tasks" className="underline">see all</Link>
+                </p>
+              )}
+            </section>
           )}
         </div>
 
