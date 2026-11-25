@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut, ShieldCheck } from "lucide-react";
+import { BellRing, LogOut, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { PageHeader } from "@/components/AppShell";
+import { NotificationControls } from "@/components/NotificationControls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +29,8 @@ export const Route = createFileRoute("/settings")({
 });
 
 const LANGS = [
-  ["en-US", "English (US)"], ["en-IN", "English (India)"], ["en-GB", "English (UK)"], ["hi-IN", "Hindi"],
+  ["en-IN", "English (India)"], ["hi-IN", "हिन्दी (Hindi)"], ["kn-IN", "ಕನ್ನಡ (Kannada)"],
+  ["en-US", "English (US)"], ["en-GB", "English (UK)"],
   ["ta-IN", "Tamil"], ["te-IN", "Telugu"], ["es-ES", "Spanish"], ["fr-FR", "French"],
 ] as const;
 
@@ -71,7 +73,7 @@ function SettingsPage() {
           <h2 className="font-bold text-lg">Voice & language</h2>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <Label>Speaking language</Label>
-            <Select value={profile?.language ?? "en-US"} onValueChange={(v) => update({ language: v })}>
+            <Select value={profile?.language ?? "en-IN"} onValueChange={(v) => update({ language: v })}>
               <SelectTrigger className="w-44 rounded-full"><SelectValue /></SelectTrigger>
               <SelectContent>{LANGS.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
             </Select>
@@ -80,7 +82,12 @@ function SettingsPage() {
             <div><Label>Spoken replies</Label><p className="text-sm text-muted-foreground">LifeRelay reads its answers aloud.</p></div>
             <Switch checked={profile?.voice_replies ?? true} onCheckedChange={(v) => update({ voice_replies: v })} />
           </div>
+          <p className="text-sm text-muted-foreground">Choose your main language. You can mix English, Hindi and Kannada in one command; voice recognition availability depends on your browser.</p>
           <p className="text-sm text-muted-foreground">Using Wispr Flow? Dictate straight into the message box on Home and press Enter.</p>
+        </section>
+        <section className="rounded-3xl bg-card p-5 shadow-sm space-y-4">
+          <h2 className="font-bold text-lg flex items-center gap-2"><BellRing className="size-5 text-primary" /> Notifications & alarm sound</h2>
+          <NotificationControls />
         </section>
         <section className="rounded-3xl bg-card p-5 shadow-sm space-y-3">
           <h2 className="font-bold text-lg flex items-center gap-2"><ShieldCheck className="size-5 text-primary" /> Privacy</h2>

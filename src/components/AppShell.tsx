@@ -1,11 +1,9 @@
-import { toast } from "sonner";
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { Bell, Brain, History, Home, Settings, Users } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { supabase } from "@/integrations/supabase/client";
 import { AuthScreen } from "./AuthScreen";
+import { ReminderAlertCenter } from "./ReminderAlertCenter";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
@@ -16,44 +14,6 @@ const NAV = [
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
-function ReminderNotifier() {
-  const { data } = useQuery({
-    queryKey: ["reminders"],
-    refetchInterval: 60000,
-    queryFn: async () => (await supabase.from("reminders").select("*").order("due_at", { ascending: true, nullsFirst: false })).data ?? [],
-  });
-  useEffect(() => {
-    const check = () => {
-      const now = Date.now();
-      for (const r of data ?? []) {
-        if (r.done || r.kind !== "reminder" || !r.due_at) continue;
-        const due = new Date(r.due_at).getTime();
-        const key = `notified-${r.id}`;
-        if (due <= now && due > now - 60 * 60 * 1000 && !localStorage.getItem(key)) {
-          localStorage.setItem(key, "1");
-          // Always alert inside the app, so it works even where system notifications are blocked.
-          toast(`Reminder: ${r.title}`, { duration: 60000 });
-          try {
-            if ("speechSynthesis" in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(`Reminder: ${r.title}`));
-          } catch { /* ignore */ }
-          if ("Notification" in window && Notification.permission === "granted") {
-            try {
-              new Notification("LifeRelay reminder", { body: r.title });
-            } catch {
-              // Mobile browsers require a service worker for notifications.
-              navigator.serviceWorker?.getRegistration().then((reg) => reg?.showNotification("LifeRelay reminder", { body: r.title })).catch(() => {});
-            }
-          }
-        }
-      }
-    };
-    check();
-    const t = setInterval(check, 10000);
-    return () => clearInterval(t);
-  }, [data]);
-  return null;
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
@@ -63,7 +23,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background md:flex">
-      <ReminderNotifier />
+      <ReminderAlertCenter />
       <aside className="hidden md:flex md:w-60 md:flex-col md:border-r md:bg-sidebar md:p-5 md:sticky md:top-0 md:h-screen">
         <Link to="/" className="font-display text-2xl font-semibold mb-8 px-2">LifeRelay</Link>
         <nav className="space-y-1">

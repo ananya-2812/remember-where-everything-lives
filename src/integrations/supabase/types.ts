@@ -75,6 +75,7 @@ export type Database = {
         Row: {
           created_at: string
           display_name: string | null
+          email: string | null
           id: string
           language: string
           voice_replies: boolean
@@ -82,6 +83,7 @@ export type Database = {
         Insert: {
           created_at?: string
           display_name?: string | null
+          email?: string | null
           id: string
           language?: string
           voice_replies?: boolean
@@ -89,37 +91,148 @@ export type Database = {
         Update: {
           created_at?: string
           display_name?: string | null
+          email?: string | null
           id?: string
           language?: string
           voice_replies?: boolean
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          auth_key: string
+          created_at: string
+          endpoint: string
+          expiration_time: number | null
+          id: string
+          last_used_at: string | null
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          auth_key: string
+          created_at?: string
+          endpoint: string
+          expiration_time?: number | null
+          id?: string
+          last_used_at?: string | null
+          p256dh: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Update: {
+          auth_key?: string
+          created_at?: string
+          endpoint?: string
+          expiration_time?: number | null
+          id?: string
+          last_used_at?: string | null
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reminder_deliveries: {
+        Row: {
+          attempts: number
+          created_at: string
+          id: string
+          last_error: string | null
+          reminder_id: string
+          scheduled_for: string
+          sent_at: string | null
+          status: string
+          subscription_id: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          reminder_id: string
+          scheduled_for: string
+          sent_at?: string | null
+          status?: string
+          subscription_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          reminder_id?: string
+          scheduled_for?: string
+          sent_at?: string | null
+          status?: string
+          subscription_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_deliveries_reminder_id_fkey"
+            columns: ["reminder_id"]
+            isOneToOne: false
+            referencedRelation: "reminders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reminder_deliveries_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "push_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reminders: {
         Row: {
+          completed_at: string | null
           created_at: string
+          dismissed_at: string | null
           done: boolean
           due_at: string | null
           id: string
           kind: string
+          last_notification_error: string | null
+          notification_attempts: number
+          notified_at: string | null
           title: string
           user_id: string
         }
         Insert: {
+          completed_at?: string | null
           created_at?: string
+          dismissed_at?: string | null
           done?: boolean
           due_at?: string | null
           id?: string
           kind?: string
+          last_notification_error?: string | null
+          notification_attempts?: number
+          notified_at?: string | null
           title: string
           user_id?: string
         }
         Update: {
+          completed_at?: string | null
           created_at?: string
+          dismissed_at?: string | null
           done?: boolean
           due_at?: string | null
           id?: string
           kind?: string
+          last_notification_error?: string | null
+          notification_attempts?: number
+          notified_at?: string | null
           title?: string
           user_id?: string
         }
@@ -129,11 +242,14 @@ export type Database = {
         Row: {
           assignee: string
           assignee_email: string | null
+          assignee_user_id: string | null
           created_at: string
           due_date: string | null
           emailed_at: string | null
           id: string
           previous_assignee: string | null
+          recipient_status: string
+          responded_at: string | null
           status: string
           title: string
           updated_at: string
@@ -142,11 +258,14 @@ export type Database = {
         Insert: {
           assignee: string
           assignee_email?: string | null
+          assignee_user_id?: string | null
           created_at?: string
           due_date?: string | null
           emailed_at?: string | null
           id?: string
           previous_assignee?: string | null
+          recipient_status?: string
+          responded_at?: string | null
           status?: string
           title: string
           updated_at?: string
@@ -155,17 +274,28 @@ export type Database = {
         Update: {
           assignee?: string
           assignee_email?: string | null
+          assignee_user_id?: string | null
           created_at?: string
           due_date?: string | null
           emailed_at?: string | null
           id?: string
           previous_assignee?: string | null
+          recipient_status?: string
+          responded_at?: string | null
           status?: string
           title?: string
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "tasks_assignee_user_id_fkey"
+            columns: ["assignee_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

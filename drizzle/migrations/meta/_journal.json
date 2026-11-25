@@ -15,6 +15,20 @@
       "when": 1795624077778,
       "tag": "0001_task_assignee_email",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795627626966,
+      "tag": "0002_smart_alarms_push_and_task_sharing",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795627772386,
+      "tag": "0003_default_indian_english_voice",
+      "breakpoints": true
     }
   ]
 }

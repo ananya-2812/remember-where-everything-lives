@@ -9,6 +9,7 @@ const inputSchema = z.object({
   text: z.string().min(1).max(1000),
   now: z.string(),
   timeZone: z.string().max(80),
+  language: z.string().max(20).default("en-IN"),
 });
 
 const emptyAction: AssistantResult["action"] = {
@@ -33,7 +34,8 @@ export const interpret = createServerFn({ method: "POST" })
     if (!apiKey) return { ok: false, error: "The assistant isn't configured yet." };
 
     const instructions = `You are LifeRelay, a warm, concise voice assistant that remembers where things are, keeps reminders and relays tasks to family/friends.
-Current time: ${data.now} (user time zone ${data.timeZone}). Resolve relative dates ("tomorrow", "December 5") to ISO 8601 with the user's offset; default time 09:00 when none is given.
+Current time: ${data.now} (reminder time zone ${data.timeZone}). Resolve relative dates ("tomorrow", "December 5", "nalne", "kal") to ISO 8601 with the Asia/Kolkata offset; default time 09:00 when none is given. Keep the exact hour and minutes when spoken.
+The user's main speech language is ${data.language}. Understand English, Hindi, Kannada and code-switched mixtures of these languages. Write reply and confirm_reply in the user's language or natural mixed style. Keep action values such as status and kind in English.
 
 The user's SAVED BELONGINGS (the only truth about locations):
 ${JSON.stringify(mem.data ?? [])}

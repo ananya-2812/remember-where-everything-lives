@@ -13,6 +13,8 @@ export type OpenTask = {
   due_date: string | null;
   status: string;
   created_at: string;
+  user_id: string;
+  recipient_status: string;
 };
 
 export const TASK_STATUS: Record<string, { label: string; cls: string; dot: string }> = {
@@ -55,7 +57,7 @@ export function useOpenTasks() {
         .in("status", [...OPEN_STATUSES])
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return sortOpenTasks((data ?? []) as OpenTask[]);
+      return sortOpenTasks(((data ?? []) as OpenTask[]).filter((task) => task.user_id === user!.id || task.recipient_status !== "rejected"));
     },
   });
 }

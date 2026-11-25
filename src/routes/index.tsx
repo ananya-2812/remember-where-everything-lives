@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Brain, Check, Loader2, Mic, MicOff, Send, Square, User, Users, X } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { describeAction, findKnownEmail, logInteraction, runAction } from "@/lib
 import { Input } from "@/components/ui/input";
 import { useSpeech } from "@/hooks/use-speech";
 import { useProfile } from "@/hooks/use-profile";
+import { supabase } from "@/integrations/supabase/client";
+import { formatReminderTime, nextUpcomingReminder } from "@/lib/reminders";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -32,7 +34,7 @@ type Turn = { id: number; role: "user" | "assistant"; text: string };
 const QUICK = [
   { icon: Brain, label: "Save a belonging", prompt: "I kept my college ID in my blue bag" },
   { icon: Brain, label: "Find something", prompt: "Where is my college ID?" },
-  { icon: Bell, label: "Set a reminder", prompt: "Remind me to pay the electricity bill tomorrow" },
+  { icon: Bell, label: "Set a reminder", prompt: "Remind me tomorrow at 7 AM to take my college ID" },
   { icon: Users, label: "Assign a task", prompt: "Ask my brother to collect the parcel tomorrow" },
 ];
 
@@ -43,10 +45,19 @@ function greeting() {
 
 function Home() {
   const { data: profile } = useProfile();
-  const lang = profile?.language ?? "en-US";
+  const lang = profile?.language ?? "en-IN";
   const voiceOn = profile?.voice_replies ?? true;
   const speech = useSpeech(lang);
   const { data: openTasks = [] } = useOpenTasks();
+  const { data: reminders = [] } = useQuery({
+    queryKey: ["reminders"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("reminders").select("*").order("due_at", { ascending: true, nullsFirst: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+  const nextReminder = nextUpcomingReminder(reminders);
   const ask = useServerFn(interpret);
   const qc = useQueryClient();
   const [text, setText] = useState("");
@@ -92,7 +103,12 @@ function Home() {
     }
     setThinking(true);
     try {
-      const res = await ask({ data: { text: t, now: new Date().toString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+      const res = await ask({ data: {
+        text: t,
+        now: new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeStyle: "long", timeZone: "Asia/Kolkata" }).format(new Date()),
+        timeZone: "Asia/Kolkata",
+        language: lang,
+      } });
       if (!res.ok) return say(res.error);
       say(res.result.reply);
       if (res.result.action.type !== "none") {
@@ -118,6 +134,17 @@ function Home() {
       <div className="mx-auto w-full max-w-2xl flex-1 flex flex-col px-5 pt-8 md:pt-12">
         <p className="text-muted-foreground font-semibold">{greeting()}{name ? `, ${name}` : ""} 👋</p>
         <h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">What can I help you remember?</h1>
+
+        {nextReminder?.due_at && (
+          <Link to="/reminders" className="mt-5 flex items-center gap-3 rounded-3xl bg-card p-4 shadow-sm transition-shadow hover:shadow-[var(--shadow-soft)]">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-secondary text-secondary-foreground"><Bell className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">Next reminder</span>
+              <span className="block truncate font-bold">{nextReminder.title}</span>
+              <span className="block text-sm text-muted-foreground">{formatReminderTime(nextReminder.due_at)} · IST</span>
+            </span>
+          </Link>
+        )}
 
         <div className="flex flex-col items-center py-8">
           <button
@@ -163,7 +190,7 @@ function Home() {
                 <div className="mt-3 space-y-1">
                   <label htmlFor="assignee-email" className="text-sm font-semibold">{pending.result.action.assignee}'s email (optional)</label>
                   <Input id="assignee-email" type="email" placeholder="name@example.com" value={assigneeEmail} onChange={(e) => setAssigneeEmail(e.target.value)} />
-                  <p className="text-xs text-muted-foreground">They'll get the task details and due date by email.</p>
+                  <p className="text-xs text-muted-foreground">If this is their LifeRelay account email, they'll get a task invitation to accept or reject.</p>
                 </div>
               )}
               <div className="mt-3 flex gap-2">

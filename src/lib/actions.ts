@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { AssistantAction } from "./assistant-types";
+import { formatReminderTime } from "./reminders";
 
 /** Runs a confirmed assistant action against the signed-in user's data. Throws on failure. */
 export async function runAction(a: AssistantAction, assigneeEmail?: string): Promise<void> {
@@ -62,7 +63,7 @@ export function describeAction(a: AssistantAction): string {
   switch (a.type) {
     case "save_memory": return `${a.item} → ${a.location}`;
     case "delete_memory": return `Forget: ${a.item ?? "this item"}`;
-    case "add_reminder": return `${a.kind === "info" ? "Note" : "Reminder"}: ${a.title}${a.due_at ? ` · ${new Date(a.due_at).toLocaleString()}` : ""}`;
+    case "add_reminder": return `${a.kind === "info" ? "Note" : "Reminder"}: ${a.title}${a.due_at ? ` · ${formatReminderTime(a.due_at)} IST` : ""}`;
     case "add_task": return `${a.title} · for ${a.assignee}${a.due_at ? ` · ${new Date(a.due_at).toLocaleDateString()}` : ""}`;
     case "handover_task": return `Hand over to ${a.assignee}`;
     case "update_task_status": return `Mark as ${a.status?.replace("_", " ")}`;

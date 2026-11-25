@@ -3,4 +3,10 @@
 - [x] Wispr Flow: assistant text box ready for Wispr Flow dictation (awaiting user's answer on API vs dictation)
 - [x] Save assignee email on tasks (voice confirm card, add form, hand over)
 - [x] Home shows pending + in-progress tasks with who is responsible
+- [ ] Upgrade voice understanding for English, Hindi, Kannada and mixed-language commands
+- [ ] Add persistent smart alarms: editing, missed state, snooze, dismiss and sound
+- [ ] Add installable app metadata, Web Push subscriptions and confirmed every-minute delivery checks (1,440/day)
+- [ ] Share tasks with registered users, including accept/reject and secure handover
+- [ ] Show the next reminder on Home and notification support in Settings
+- [ ] Verify reminder rules, task permissions and the signed-in browser flow
 - [ ] Email assignee the task details + due date — waiting on user to set up a sender email domain
