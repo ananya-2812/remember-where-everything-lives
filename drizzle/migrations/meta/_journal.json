@@ -8,6 +8,13 @@
       "when": 1795623253438,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795624077778,
+      "tag": "0001_task_assignee_email",
+      "breakpoints": true
     }
   ]
 }

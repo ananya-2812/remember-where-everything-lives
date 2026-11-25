@@ -6,7 +6,8 @@ import { Bell, Brain, Check, Loader2, Mic, MicOff, Send, Square, Users, X } from
 import { Button } from "@/components/ui/button";
 import { interpret } from "@/lib/assistant.functions";
 import { parseConfirmation, type AssistantResult } from "@/lib/assistant-types";
-import { describeAction, logInteraction, runAction } from "@/lib/actions";
+import { describeAction, findKnownEmail, logInteraction, runAction } from "@/lib/actions";
+import { Input } from "@/components/ui/input";
 import { useSpeech } from "@/hooks/use-speech";
 import { useProfile } from "@/hooks/use-profile";
 
@@ -49,6 +50,7 @@ function Home() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState<{ result: AssistantResult; userText: string } | null>(null);
   const [thinking, setThinking] = useState(false);
+  const [assigneeEmail, setAssigneeEmail] = useState("");
   const idRef = useRef(0);
 
   const say = (t: string) => {
@@ -65,7 +67,7 @@ function Home() {
       return;
     }
     try {
-      await runAction(result.action);
+      await runAction(result.action, assigneeEmail);
       const reply = result.confirm_reply ?? "Done!";
       say(reply);
       await logInteraction(userText, reply, result.intent);
@@ -90,7 +92,11 @@ function Home() {
       const res = await ask({ data: { text: t, now: new Date().toString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
       if (!res.ok) return say(res.error);
       say(res.result.reply);
-      if (res.result.action.type !== "none") setPending({ result: res.result, userText: t });
+      if (res.result.action.type !== "none") {
+        setPending({ result: res.result, userText: t });
+        const who = res.result.action.assignee;
+        setAssigneeEmail(who && ["add_task", "handover_task"].includes(res.result.action.type) ? await findKnownEmail(who) : "");
+      }
       else {
         await logInteraction(t, res.result.reply, res.result.intent);
         qc.invalidateQueries({ queryKey: ["interactions"] });
@@ -150,6 +156,13 @@ function Home() {
             <div className="rounded-3xl border-2 border-primary/30 bg-card p-4">
               <p className="text-sm font-semibold text-muted-foreground">Please confirm</p>
               <p className="font-bold text-lg mt-1">{describeAction(pending.result.action)}</p>
+              {["add_task", "handover_task"].includes(pending.result.action.type) && (
+                <div className="mt-3 space-y-1">
+                  <label htmlFor="assignee-email" className="text-sm font-semibold">{pending.result.action.assignee}'s email (optional)</label>
+                  <Input id="assignee-email" type="email" placeholder="name@example.com" value={assigneeEmail} onChange={(e) => setAssigneeEmail(e.target.value)} />
+                  <p className="text-xs text-muted-foreground">They'll get the task details and due date by email.</p>
+                </div>
+              )}
               <div className="mt-3 flex gap-2">
                 <Button className="rounded-full" onClick={() => confirm(true)}><Check className="size-4" /> Yes, confirm</Button>
                 <Button variant="outline" className="rounded-full" onClick={() => confirm(false)}><X className="size-4" /> Cancel</Button>

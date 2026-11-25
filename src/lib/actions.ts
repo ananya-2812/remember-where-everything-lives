@@ -2,7 +2,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { AssistantAction } from "./assistant-types";
 
 /** Runs a confirmed assistant action against the signed-in user's data. Throws on failure. */
-export async function runAction(a: AssistantAction): Promise<void> {
+export async function runAction(a: AssistantAction, assigneeEmail?: string): Promise<void> {
+  const email = assigneeEmail?.trim() || null;
   switch (a.type) {
     case "save_memory": {
       if (!a.item || !a.location) throw new Error("Missing item or location");
@@ -31,14 +32,14 @@ export async function runAction(a: AssistantAction): Promise<void> {
     }
     case "add_task": {
       if (!a.title || !a.assignee) throw new Error("Missing task or person");
-      const { error } = await supabase.from("tasks").insert({ title: a.title, assignee: a.assignee, due_date: a.due_at ? a.due_at.slice(0, 10) : null });
+      const { error } = await supabase.from("tasks").insert({ title: a.title, assignee: a.assignee, assignee_email: email, due_date: a.due_at ? a.due_at.slice(0, 10) : null });
       if (error) throw error;
       return;
     }
     case "handover_task": {
       if (!a.task_id || !a.assignee) throw new Error("Missing task or person");
       const { data: t } = await supabase.from("tasks").select("assignee").eq("id", a.task_id).single();
-      const { error } = await supabase.from("tasks").update({ assignee: a.assignee, previous_assignee: t?.assignee ?? null, status: "pending", updated_at: new Date().toISOString() }).eq("id", a.task_id);
+      const { error } = await supabase.from("tasks").update({ assignee: a.assignee, previous_assignee: t?.assignee ?? null, assignee_email: email, status: "pending", updated_at: new Date().toISOString() }).eq("id", a.task_id);
       if (error) throw error;
       return;
     }
@@ -67,4 +68,10 @@ export function describeAction(a: AssistantAction): string {
     case "update_task_status": return `Mark as ${a.status?.replace("_", " ")}`;
     default: return "";
   }
+}
+
+/** Most recent email used for this person, so "Brother" is remembered across tasks. */
+export async function findKnownEmail(assignee: string): Promise<string> {
+  const { data } = await supabase.from("tasks").select("assignee_email").ilike("assignee", assignee).not("assignee_email", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return data?.assignee_email ?? "";
 }

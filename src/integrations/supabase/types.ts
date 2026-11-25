@@ -128,8 +128,10 @@ export type Database = {
       tasks: {
         Row: {
           assignee: string
+          assignee_email: string | null
           created_at: string
           due_date: string | null
+          emailed_at: string | null
           id: string
           previous_assignee: string | null
           status: string
@@ -139,8 +141,10 @@ export type Database = {
         }
         Insert: {
           assignee: string
+          assignee_email?: string | null
           created_at?: string
           due_date?: string | null
+          emailed_at?: string | null
           id?: string
           previous_assignee?: string | null
           status?: string
@@ -150,8 +154,10 @@ export type Database = {
         }
         Update: {
           assignee?: string
+          assignee_email?: string | null
           created_at?: string
           due_date?: string | null
+          emailed_at?: string | null
           id?: string
           previous_assignee?: string | null
           status?: string
