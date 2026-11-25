@@ -19,6 +19,7 @@ const NAV = [
 function ReminderNotifier() {
   const { data } = useQuery({
     queryKey: ["reminders"],
+    refetchInterval: 60000,
     queryFn: async () => (await supabase.from("reminders").select("*").order("due_at", { ascending: true, nullsFirst: false })).data ?? [],
   });
   useEffect(() => {
