@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## LifeRelay
+- AI intent parsing lives in src/lib/assistant.functions.ts (server fn, auth middleware, structured output); why: keeps key and prompt server-side.
+- Confirmed actions are executed client-side in src/lib/actions.ts via RLS-protected tables; why: simple, per-user isolation by RLS.
+- Speech uses browser Web Speech API (recognition + synthesis); why: zero-cost, instant; text box doubles as Wispr Flow dictation target.
+- Password/PIN guard is deterministic (looksSensitive) on top of the prompt; why: privacy must not depend on the model.

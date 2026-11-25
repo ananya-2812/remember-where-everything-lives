@@ -1,23 +1,176 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
+import { Bell, Brain, Check, Loader2, Mic, MicOff, Send, Square, Users, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { interpret } from "@/lib/assistant.functions";
+import { parseConfirmation, type AssistantResult } from "@/lib/assistant-types";
+import { describeAction, logInteraction, runAction } from "@/lib/actions";
+import { useSpeech } from "@/hooks/use-speech";
+import { useProfile } from "@/hooks/use-profile";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "LifeRelay – Talk to your assistant" },
+      { name: "description", content: "Tell LifeRelay where you kept things, ask where they are, set reminders and hand tasks to family." },
+      { property: "og:title", content: "LifeRelay – Talk to your assistant" },
+      { property: "og:description", content: "A voice-first assistant for belongings, reminders and shared responsibilities." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+type Turn = { id: number; role: "user" | "assistant"; text: string };
+
+const QUICK = [
+  { icon: Brain, label: "Save a belonging", prompt: "I kept my college ID in my blue bag" },
+  { icon: Brain, label: "Find something", prompt: "Where is my college ID?" },
+  { icon: Bell, label: "Set a reminder", prompt: "Remind me to pay the electricity bill tomorrow" },
+  { icon: Users, label: "Assign a task", prompt: "Ask my brother to collect the parcel tomorrow" },
+];
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+function Home() {
+  const { data: profile } = useProfile();
+  const lang = profile?.language ?? "en-US";
+  const voiceOn = profile?.voice_replies ?? true;
+  const speech = useSpeech(lang);
+  const ask = useServerFn(interpret);
+  const qc = useQueryClient();
+  const [text, setText] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [pending, setPending] = useState<{ result: AssistantResult; userText: string } | null>(null);
+  const [thinking, setThinking] = useState(false);
+  const idRef = useRef(0);
+
+  const say = (t: string) => {
+    setTurns((prev) => [...prev, { id: ++idRef.current, role: "assistant", text: t }]);
+    if (voiceOn) speech.speak(t);
+  };
+
+  async function confirm(yes: boolean) {
+    if (!pending) return;
+    const { result, userText } = pending;
+    setPending(null);
+    if (!yes) {
+      say("Okay, I won't save that.");
+      return;
+    }
+    try {
+      await runAction(result.action);
+      const reply = result.confirm_reply ?? "Done!";
+      say(reply);
+      await logInteraction(userText, reply, result.intent);
+      qc.invalidateQueries();
+    } catch {
+      say("Sorry, I couldn't save that. Please try again.");
+    }
+  }
+
+  async function handle(input: string) {
+    const t = input.trim();
+    if (!t || thinking) return;
+    setText("");
+    setTurns((prev) => [...prev, { id: ++idRef.current, role: "user", text: t }]);
+    if (pending) {
+      const c = parseConfirmation(t);
+      if (c) return confirm(c === "yes");
+      setPending(null);
+    }
+    setThinking(true);
+    try {
+      const res = await ask({ data: { text: t, now: new Date().toString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+      if (!res.ok) return say(res.error);
+      say(res.result.reply);
+      if (res.result.action.type !== "none") setPending({ result: res.result, userText: t });
+      else {
+        await logInteraction(t, res.result.reply, res.result.intent);
+        qc.invalidateQueries({ queryKey: ["interactions"] });
+      }
+    } catch {
+      say("Sorry, something went wrong. Please try again.");
+    } finally {
+      setThinking(false);
+    }
+  }
+
+  const name = profile?.display_name?.split(" ")[0];
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-[calc(100vh-5rem)] flex flex-col" style={{ background: "var(--gradient-hero)" }}>
+      <div className="mx-auto w-full max-w-2xl flex-1 flex flex-col px-5 pt-8 md:pt-12">
+        <p className="text-muted-foreground font-semibold">{greeting()}{name ? `, ${name}` : ""} 👋</p>
+        <h1 className="font-display text-3xl md:text-4xl font-semibold mt-1">What can I help you remember?</h1>
+
+        <div className="flex flex-col items-center py-8">
+          <button
+            type="button"
+            aria-label={speech.listening ? "Stop listening" : "Tap to speak"}
+            onClick={() => (speech.listening ? speech.stop() : speech.listen(handle))}
+            disabled={!speech.supported || thinking}
+            className={`grid size-36 place-items-center rounded-full text-primary-foreground shadow-[var(--shadow-soft)] transition-transform active:scale-95 disabled:opacity-60 ${speech.listening ? "mic-pulse" : ""}`}
+            style={{ background: "var(--gradient-mic)" }}
+          >
+            {thinking ? <Loader2 className="size-14 animate-spin" /> : speech.listening ? <Square className="size-12" /> : speech.supported ? <Mic className="size-16" /> : <MicOff className="size-14" />}
+          </button>
+          <p className="mt-4 text-center text-muted-foreground min-h-6">
+            {speech.listening ? (speech.interim || "Listening…") : thinking ? "Thinking…" : speech.supported ? "Tap and speak naturally" : "Voice isn't supported in this browser — type or use Wispr Flow below"}
+          </p>
+          {speech.error && <p className="text-destructive text-sm mt-1">{speech.error}</p>}
+        </div>
+
+        <div className="space-y-3 flex-1">
+          {turns.length === 0 && (
+            <div className="grid grid-cols-2 gap-3">
+              {QUICK.map((q) => (
+                <button key={q.label} onClick={() => handle(q.prompt)} className="rounded-2xl bg-card p-4 text-left shadow-sm hover:shadow-[var(--shadow-soft)] transition-shadow">
+                  <q.icon className="size-5 text-primary mb-2" />
+                  <div className="font-bold">{q.label}</div>
+                  <div className="text-sm text-muted-foreground mt-0.5">"{q.prompt}"</div>
+                </button>
+              ))}
+            </div>
+          )}
+          {turns.map((t) => (
+            <div key={t.id} className={`flex ${t.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div className={`max-w-[85%] rounded-3xl px-4 py-3 text-[16px] ${t.role === "user" ? "bg-primary text-primary-foreground rounded-br-md" : "bg-card shadow-sm rounded-bl-md"}`}>
+                {t.text}
+              </div>
+            </div>
+          ))}
+          {pending && (
+            <div className="rounded-3xl border-2 border-primary/30 bg-card p-4">
+              <p className="text-sm font-semibold text-muted-foreground">Please confirm</p>
+              <p className="font-bold text-lg mt-1">{describeAction(pending.result.action)}</p>
+              <div className="mt-3 flex gap-2">
+                <Button className="rounded-full" onClick={() => confirm(true)}><Check className="size-4" /> Yes, confirm</Button>
+                <Button variant="outline" className="rounded-full" onClick={() => confirm(false)}><X className="size-4" /> Cancel</Button>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">You can also just say "yes" or "cancel".</p>
+            </div>
+          )}
+        </div>
+
+        <form onSubmit={(e) => { e.preventDefault(); handle(text); }} className="sticky bottom-20 md:bottom-6 mt-6 mb-6 flex items-center gap-2 rounded-full bg-card p-2 pl-5 shadow-[var(--shadow-soft)]">
+          <input
+            aria-label="Type or dictate a message"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Type, or dictate with Wispr Flow…"
+            className="flex-1 min-w-0 bg-transparent text-[16px] outline-hidden"
+          />
+          <Button type="submit" size="icon" className="rounded-full size-10 shrink-0" disabled={!text.trim() || thinking} aria-label="Send"><Send className="size-4" /></Button>
+        </form>
+        <p className="text-center text-xs text-muted-foreground -mt-4 mb-4">Nothing is saved until you confirm. <Link to="/settings" className="underline">Privacy</Link></p>
+      </div>
     </div>
   );
 }
