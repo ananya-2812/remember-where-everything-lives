@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kolkataInputToIso, nextUpcomingReminder, reminderBucket, toKolkataInput } from "@/lib/reminders";
+import { isDueReminder, kolkataInputToIso, nextUpcomingReminder, reminderBucket, toKolkataInput } from "@/lib/reminders";
 
 const reminder = (id: string, due_at: string | null, overrides = {}) => ({
   id, title: id, due_at, done: false, dismissed_at: null, ...overrides,
@@ -35,5 +35,10 @@ describe("Asia/Kolkata reminder times", () => {
   });
   it("round-trips the exact local hour and minute for editing", () => {
     expect(toKolkataInput("2026-11-26T01:30:00.000Z")).toBe("2026-11-26T07:00");
+  });
+  it("does not sound before the exact time and sounds at the due instant", () => {
+    const reminder = { id: "exact", title: "Exact", due_at: "2026-11-26T01:30:00.000Z", done: false, dismissed_at: null };
+    expect(isDueReminder(reminder, new Date("2026-11-26T01:29:59.999Z"))).toBe(false);
+    expect(isDueReminder(reminder, new Date("2026-11-26T01:30:00.000Z"))).toBe(true);
   });
 });

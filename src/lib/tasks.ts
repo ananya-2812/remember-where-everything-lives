@@ -27,6 +27,14 @@ export function isOpenTask(task: { status: string }): boolean {
   return (OPEN_STATUSES as readonly string[]).includes(task.status);
 }
 
+export function canManageTask(task: { user_id: string }, userId: string): boolean {
+  return task.user_id === userId;
+}
+
+export function canRespondToTask(task: { user_id: string; assignee_user_id: string | null; recipient_status: string }, userId: string): boolean {
+  return task.user_id !== userId && task.assignee_user_id === userId && task.recipient_status === "pending";
+}
+
 /** Soonest due date first; undated tasks last, newest first. */
 export function sortOpenTasks<T extends { due_date: string | null; created_at: string }>(tasks: T[]): T[] {
   return [...tasks].sort((a, b) => {

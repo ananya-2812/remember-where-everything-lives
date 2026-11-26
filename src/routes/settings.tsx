@@ -49,6 +49,19 @@ function SettingsPage() {
     toast.success("Saved");
   }
 
+  async function signOut() {
+    if ("serviceWorker" in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration();
+      const subscription = await registration?.pushManager.getSubscription();
+      if (subscription) {
+        const endpoint = subscription.endpoint;
+        await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+        await subscription.unsubscribe();
+      }
+    }
+    await supabase.auth.signOut();
+  }
+
   async function wipe() {
     if (!confirm("Delete ALL your saved belongings, reminders, tasks and history? This can't be undone.")) return;
     await Promise.all(["memories", "reminders", "tasks", "interactions"].map((t) =>
@@ -99,7 +112,7 @@ function SettingsPage() {
           </ul>
           <Button variant="destructive" className="rounded-full" onClick={wipe}>Delete all my data</Button>
         </section>
-        <Button variant="outline" className="rounded-full" onClick={() => supabase.auth.signOut()}><LogOut className="size-4" /> Sign out</Button>
+        <Button variant="outline" className="rounded-full" onClick={() => void signOut()}><LogOut className="size-4" /> Sign out</Button>
       </div>
     </div>
   );

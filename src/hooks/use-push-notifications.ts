@@ -66,7 +66,10 @@ export function usePushNotifications() {
       if (saveError) throw saveError;
       setStatus("enabled");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not turn on notifications");
+      const message = cause instanceof Error ? cause.message : "Could not turn on notifications";
+      setError(message.includes("Registration failed")
+        ? "This browser could not register background push. Try a regular, non-private browser window; on-screen alarms still work while LifeRelay is open."
+        : message);
     } finally {
       setBusy(false);
     }

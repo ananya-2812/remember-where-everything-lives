@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOpenTask, isOverdue, sortOpenTasks } from "@/lib/tasks";
+import { canManageTask, canRespondToTask, isOpenTask, isOverdue, sortOpenTasks } from "@/lib/tasks";
 
 const task = (id: string, status: string, due_date: string | null, created_at = "2026-11-25T00:00:00Z") => ({
   id,
@@ -29,5 +29,19 @@ describe("open responsibilities on Home", () => {
     expect(isOverdue("2026-11-24", today)).toBe(true);
     expect(isOverdue("2026-11-25", today)).toBe(false);
     expect(isOverdue(null, today)).toBe(false);
+  });
+});
+
+describe("shared task permissions", () => {
+  const invited = { user_id: "owner", assignee_user_id: "recipient", recipient_status: "pending" };
+  it("lets only the owner manage a task", () => {
+    expect(canManageTask(invited, "owner")).toBe(true);
+    expect(canManageTask(invited, "recipient")).toBe(false);
+  });
+  it("lets only the invited registered user respond while pending", () => {
+    expect(canRespondToTask(invited, "recipient")).toBe(true);
+    expect(canRespondToTask(invited, "owner")).toBe(false);
+    expect(canRespondToTask(invited, "stranger")).toBe(false);
+    expect(canRespondToTask({ ...invited, recipient_status: "accepted" }, "recipient")).toBe(false);
   });
 });

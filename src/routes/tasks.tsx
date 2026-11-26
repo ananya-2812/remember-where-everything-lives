@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TASK_STATUS } from "@/lib/tasks";
+import { canManageTask, canRespondToTask, TASK_STATUS } from "@/lib/tasks";
 
 export const Route = createFileRoute("/tasks")({
   head: () => ({
@@ -108,7 +108,8 @@ function TasksPage() {
           </form>
         )}
         {list.length === 0 ? <div className="rounded-3xl bg-card p-8 text-center text-muted-foreground">No tasks yet. Try “Ask my brother to collect the parcel tomorrow.”</div> : list.map((task) => {
-          const incoming = Boolean(user && task.user_id !== user.id);
+          const incoming = Boolean(user && !canManageTask(task, user.id));
+          const mayRespond = Boolean(user && canRespondToTask(task, user.id));
           return (
             <article key={task.id} className="space-y-3 rounded-3xl bg-card p-4 shadow-sm">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
@@ -128,7 +129,7 @@ function TasksPage() {
                 </div>
                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${TASK_STATUS[task.status]?.cls ?? ""}`}>{TASK_STATUS[task.status]?.label ?? task.status}</span>
               </div>
-              {incoming && task.recipient_status === "pending" ? (
+              {mayRespond ? (
                 <div className="flex flex-wrap gap-2">
                   <Button className="rounded-full" onClick={() => respond(task, true)}><Check className="size-4" />Accept task</Button>
                   <Button variant="outline" className="rounded-full" onClick={() => respond(task, false)}><X className="size-4" />Decline</Button>

@@ -65,7 +65,7 @@ function RemindersPage() {
   });
 
   useEffect(() => {
-    if (!search.reminder || !search.action || !data.length) return;
+    if (!search.reminder || !search.action || !["complete", "dismiss", "snooze5", "snooze10"].includes(search.action) || !data.length) return;
     const actionKey = `${search.reminder}:${search.action}`;
     if (handledAction.current === actionKey) return;
     const reminder = data.find((r) => r.id === search.reminder);
