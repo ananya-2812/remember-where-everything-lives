@@ -1,0 +1,13 @@
+services:
+  liferelay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      # Isolated, no-key Home: never connects to the hosted users' data.
+      VITE_LOCAL_PREVIEW: "true"
+      VITE_SUPABASE_URL: ""
+      VITE_SUPABASE_PUBLISHABLE_KEY: ""
+    init: true

@@ -1,0 +1,17 @@
+.git
+.jj
+node_modules
+dist
+dist-ssr
+.output
+.tanstack
+.nitro
+.wrangler
+.lovable
+.env
+.env.*
+!.env.example
+.dev.vars
+*.local
+*.log
+*.tsbuildinfo

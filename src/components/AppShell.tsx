@@ -4,6 +4,8 @@ import { Bell, Brain, History, Home, Settings, Users } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { AuthScreen } from "./AuthScreen";
 import { ReminderAlertCenter } from "./ReminderAlertCenter";
+import { LOCAL_PREVIEW } from "@/lib/local-preview";
+import { LocalPreviewHome } from "./LocalPreviewHome";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
@@ -17,6 +19,7 @@ const NAV = [
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
+  if (LOCAL_PREVIEW) return <LocalPreviewHome />;
   if (pathname === "/reset-password") return <>{children}</>;
   if (loading) return <div className="min-h-screen bg-background" />;
   if (!user) return <AuthScreen />;

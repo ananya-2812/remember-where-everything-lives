@@ -34,3 +34,5 @@ use the editor.
 - Confirmed actions are executed client-side in src/lib/actions.ts via RLS-protected tables; why: simple, per-user isolation by RLS.
 - Speech uses browser Web Speech API (recognition + synthesis); why: zero-cost, instant; text box doubles as Wispr Flow dictation target.
 - Password/PIN guard is deterministic (looksSensitive) on top of the prompt; why: privacy must not depend on the model.
+- No-key local startup renders an isolated Home before auth or Cloud hooks, selected by VITE_LOCAL_PREVIEW or missing public connection settings; why: judges can open the app without secrets or access to hosted user data.
+- Docker runs the pinned Bun/Node development server on port 3000 and excludes environment files from its image; why: a fresh checkout starts with one command without embedding private keys, while hosted deployment keeps its existing runtime.
