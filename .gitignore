@@ -26,6 +26,10 @@ dist-ssr
 .idea
 .DS_Store
 *.suo
+#Environment secrets
+.env
+.env.*
+!.env.example
 *.ntvs*
 *.njsproj
 *.sln
