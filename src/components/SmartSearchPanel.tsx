@@ -100,7 +100,7 @@ function StatusPill({ status }: { status: TaskStatus }) {
   return <span className={`status status-${status}`}>{label}</span>;
 }
 
-export default function App() {
+export default function SmartSearchPanel() {
   const [tasks, setTasks] = useState<Task[]>(loadTasks);
   const [voiceText, setVoiceText] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
