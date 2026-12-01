@@ -1,3 +1,4 @@
+import SmartSearchPanel from "./SmartSearchPanel";
 import { useState } from "react";
 import { Bell, Brain, Mic, MicOff, Send, Square, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,7 @@ export function LocalPreviewHome() {
           <Button type="submit" size="icon" className="size-10 shrink-0 rounded-full" disabled={!text.trim()} aria-label="Send"><Send className="size-4" /></Button>
         </form>
         <p className="mt-3 text-center text-xs text-muted-foreground">Nothing is saved in this local preview. Background alarms are unavailable.</p>
+        <SmartSearchPanel/>
       </div>
     </main>
   );
